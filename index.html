@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>星光與王權 - Starlight & Sovereignty</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Cinzel:wght@400;600;700&family=Noto+Serif+TC:wght@400;600;700&display=swap');
+
+        :root {
+            --gold: #D4AF37;
+            --gold-glow: rgba(212, 175, 55, 0.4);
+            --bg-dark: #070b19;
+            --bg-gradient: linear-gradient(135deg, #070b19 0%, #111a36 50%, #1a0f2e 100%);
+            --glass: rgba(255, 255, 255, 0.07);
+            --glass-border: rgba(212, 175, 55, 0.25);
+            --text-light: #f5f2eb;
+            --text-dark: #1a1a1a;
+            
+            --aster-color: #ffd700;
+            --kaelen-color: #c0c0c0;
+            --reinhart-color: #2a2a2a;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            font-family: 'Noto Serif TC', 'Cormorant Garamond', serif;
+            background: var(--bg-dark);
+            color: var(--text-light);
+            background: var(--bg-gradient);
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .screen {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 2;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 1s ease-in-out;
+            padding: 20px;
+        }
+
+        .screen.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        /* 標題畫面樣式 */
+        #title-screen {
+            background: radial-gradient(circle, rgba(17,26,54,0.3) 0%, rgba(7,11,25,0.9) 100%);
+        }
+
+        .title-frame {
+            text-align: center;
+            border: 2px solid var(--gold);
+            padding: 40px 60px;
+            background: rgba(7, 11, 25, 0.6);
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.5), inset 0 0 20px var(--gold-glow);
+            border-radius: 4px;
+            max-width: 90%;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        h1 {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-size: 3.5rem;
+            color: var(--gold);
+            text-shadow: 0 0 15px rgba(212, 175, 55, 0.6);
+            letter-spacing: 6px;
+            margin-bottom: 15px;
+        }
+
+        .subtitle {
+            font-size: 1.4rem;
+            font-style: italic;
+            letter-spacing: 4px;
+            margin-bottom: 40px;
+            color: #e0dcd3;
+        }
+
+        .btn {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 12px 40px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            letter-spacing: 2px;
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.1);
+        }
+
+        .btn:hover {
+            background: var(--gold);
+            color: var(--bg-dark);
+            box-shadow: 0 0 20px var(--gold-glow);
+            text-shadow: none;
+        }
+
+        /* 遊戲主介面 */
+        #game-screen {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            justify-items: center;
+        }
+
+        /* 角色卡片舞台 */
+        .stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: flex-end;
+            perspective: 1000px;
+            padding-bottom: 20px;
+        }
+
+        .character-card {
+            width: 320px;
+            height: 520px;
+            border: 2px solid var(--gold);
+            border-radius: 15px;
+            background: linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(0,0,0,0.4) 100%);
+            box-shadow: 0 15px 35px rgba(0,0,0,0.6), inset 0 0 25px rgba(212, 175, 55, 0.15);
+            backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            padding: 25px;
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            position: absolute;
+            opacity: 0;
+            transform: translateY(50px) scale(0.9);
+            pointer-events: none;
+        }
+
+        .character-card.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+        }
+
+        .avatar-container {
+            width: 100%;
+            height: 65%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+        }
+
+        .aura {
+            position: absolute;
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            filter: blur(25px);
+            opacity: 0.4;
+            animation: pulse 4s infinite alternate;
+        }
+
+        .char-svg {
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            filter: drop-shadow(0 0 15px rgba(255,255,255,0.1));
+        }
+
+        .char-info {
+            text-align: center;
+            width: 100%;
+            z-index: 2;
+        }
+
+        .char-name {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-size: 1.6rem;
+            color: var(--gold);
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px rgba(212,175,55,0.4);
+        }
+
+        .char-title {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #b0afb8;
+            margin-bottom: 10px;
+        }
+
+        .char-desc {
+            font-size: 0.95rem;
+            line-height: 1.5;
+            color: #e3dec3;
+            font-style: italic;
+        }
+
+        /* 對話框 UI 元素 */
+        .dialogue-container {
+            width: 100%;
+            max-width: 900px;
+            z-index: 10;
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .name-box {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            background: rgba(15, 23, 42, 0.85);
+            border: 1px solid var(--gold);
+            border-bottom: none;
+            color: var(--gold);
+            padding: 6px 30px;
+            font-size: 1.15rem;
+            display: inline-block;
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+            box-shadow: 0 -5px 15px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+            backdrop-filter: blur(10px);
+            opacity: 0;
+            transform: translateY(5px);
+            transition: all 0.3s ease;
+        }
+
+        .name-box.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .dialogue-box {
+            width: 100%;
+            min-height: 140px;
+            background: rgba(15, 23, 42, 0.75);
+            border: 1px solid var(--glass-border);
+            border-radius: 0 12px 12px 12px;
+            padding: 25px 35px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5), inset 0 0 15px rgba(212, 175, 55, 0.05);
+            backdrop-filter: blur(12px);
+            position: relative;
+            cursor: pointer;
+            transition: border 0.3s ease;
+        }
+
+        .dialogue-box:hover {
+            border-color: rgba(212, 175, 55, 0.4);
+        }
+
+        .dialogue-text {
+            font-size: 1.25rem;
+            line-height: 1.7;
+            letter-spacing: 0.5px;
+            color: var(--text-light);
+        }
+
+        .next-arrow {
+            position: absolute;
+            bottom: 15px;
+            right: 25px;
+            color: var(--gold);
+            font-size: 1.2rem;
+            animation: bounce 1.5s infinite;
+            opacity: 0;
+        }
+
+        .next-arrow.visible {
+            opacity: 1;
+        }
+
+        /* 分支選擇肢 */
+        .choices-container {
+            position: absolute;
+            top: -190px;
+            left: 0;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: none;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.4s ease;
+        }
+
+        .choices-container.active {
+            pointer-events: auto;
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .choice-btn {
+            width: 100%;
+            background: rgba(20, 30, 55, 0.9);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            border-radius: 8px;
+            padding: 14px 25px;
+            color: #f0f0f0;
+            font-family: 'Noto Serif TC', serif;
+            font-size: 1.15rem;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .choice-btn:hover {
+            background: rgba(212, 175, 55, 0.15);
+            border-color: var(--gold);
+            color: var(--gold);
+            transform: scale(1.01) translateX(5px);
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.15);
+        }
+
+        /* 浮動提示通知 */
+        #notification {
+            position: absolute;
+            top: 40px;
+            padding: 12px 30px;
+            background: rgba(7, 11, 25, 0.85);
+            border: 1px solid var(--gold);
+            border-radius: 20px;
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            color: var(--gold);
+            font-size: 1rem;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px var(--gold-glow);
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        #notification.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* 結局畫面 */
+        #ending-screen {
+            background: radial-gradient(circle, rgba(23,15,41,0.5) 0%, rgba(7,11,25,0.95) 100%);
+        }
+
+        .ending-frame {
+            max-width: 650px;
+            text-align: center;
+            background: rgba(15, 23, 42, 0.8);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 50px 40px;
+            box-shadow: 0 0 40px rgba(0,0,0,0.7), inset 0 0 25px var(--gold-glow);
+            backdrop-filter: blur(15px);
+        }
+
+        .ending-type {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-size: 1.1rem;
+            color: var(--gold);
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .ending-title {
+            font-family: 'Cinzel', 'Noto Serif TC', serif;
+            font-size: 2.5rem;
+            margin-bottom: 25px;
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255,255,255,0.2);
+        }
+
+        .ending-text {
+            font-size: 1.25rem;
+            line-height: 1.8;
+            color: #e5dfd3;
+            margin-bottom: 40px;
+        }
+
+        /* 動畫特效 */
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+            100% { transform: translateY(0px); }
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); opacity: 0.3; }
+            100% { transform: scale(1.1); opacity: 0.5; }
+        }
+
+        /* 響應式斷點設定 */
+        @media (max-width: 768px) {
+            h1 { font-size: 2.2rem; }
+            .subtitle { font-size: 1.1rem; }
+            .character-card { width: 280px; height: 440px; padding: 15px; }
+            .avatar-container { height: 55%; }
+            .dialogue-text { font-size: 1.1rem; }
+            .choice-btn { font-size: 1.05rem; padding: 10px 15px; }
+            .choices-container { top: -160px; }
+            .ending-title { font-size: 2rem; }
+            .ending-text { font-size: 1.1rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <canvas id="sparkle-canvas"></canvas>
+
+        <div id="notification">好感度提升 ✨</div>
+
+        <div id="title-screen" class="screen active">
+            <div class="title-frame">
+                <h1>星光與王權</h1>
+                <div class="subtitle">Starlight &amp; Sovereignty</div>
+                <button class="btn" onclick="startGame()">踏入皇家盛宴</button>
+            </div>
+        </div>
+
+        <div id="game-screen" class="screen">
+            <div class="stage">
+                <div id="card-aster" class="character-card">
+                    <div class="avatar-container">
+                        <div class="aura" style="background: var(--aster-color);"></div>
+                        <svg class="char-svg" viewBox="0 0 200 200">
+                            <polygon points="100,25 120,65 165,65 130,95 145,140 100,115 55,140 70,95 35,65 80,65" fill="#E6C645" />
+                            <circle cx="100" cy="100" r="45" fill="none" stroke="#D4AF37" stroke-width="3" stroke-dasharray="5,5" />
+                            <path d="M 60,150 Q 100,120 140,150" stroke="#D4AF37" stroke-width="4" fill="none" />
+                        </svg>
+                    </div>
+                    <div class="char-info">
+                        <div class="char-name">亞斯特 (Aster)</div>
+                        <div class="char-title">帝國皇太子</div>
+                        <div class="char-desc">「這帝國的一切都必須向我低頭。但妳……為什麼總想移開視線？」</div>
+                    </div>
+                </div>
+
+                <div id="card-kaelen" class="character-card">
+                    <div class="avatar-container">
+                        <div class="aura" style="background: #9b5de5;"></div>
+                        <svg class="char-svg" viewBox="0 0 200 200">
+                            <path d="M100,30 L140,150 L60,150 Z" fill="#4a4e69" stroke="#c0c0c0" stroke-width="2"/>
+                            <circle cx="100" cy="70" r="20" fill="#9b5de5" opacity="0.8"/>
+                            <path d="M70,80 Q100,110 130,80" stroke="#c0c0c0" stroke-width="2" fill="none"/>
+                            <circle cx="100" cy="70" r="30" fill="none" stroke="#9b5de5" stroke-width="1" stroke-dasharray="4,4"/>
+                        </svg>
+                    </div>
+                    <div class="char-info">
+                        <div class="char-name">凱倫 (Kaelen)</div>
+                        <div class="char-title">魔法塔之主</div>
+                        <div class="char-desc">「星軌早已完美預言了妳的到來。別把我的探索欲，誤認為是膚淺的好感。」</div>
+                    </div>
+                </div>
+
+                <div id="card-reinhart" class="character-card">
+                    <div class="avatar-container">
+                        <div class="aura" style="background: #e63946;"></div>
+                        <svg class="char-svg" viewBox="0 0 200 200">
+                            <rect x="75" y="40" width="50" height="110" rx="10" fill="#2b2d42" stroke="#d4af37" stroke-width="2"/>
+                            <path d="M60,50 L140,50 L100,160 Z" fill="#8d99ae" opacity="0.5"/>
+                            <line x1="100" y1="30" x2="100" y2="140" stroke="#d4af37" stroke-width="4"/>
+                            <line x1="70" y1="60" x2="130" y2="60" stroke="#d4af37" stroke-width="4"/>
+                        </svg>
+                    </div>
+                    <div class="char-info">
+                        <div class="char-name">萊因哈特 (Reinhart)</div>
+                        <div class="char-title">聖騎士團長</div>
+                        <div class="char-desc">「我的劍用來守護疆土，但我的心……不論有沒有裝甲蔽護，都只為妳一個人跳動。」</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="dialogue-container">
+                <div id="choices-box" class="choices-container"></div>
+
+                <div id="name-tag" class="name-box">旁白</div>
+                <div class="dialogue-box" onclick="advanceStory()">
+                    <div id="dialogue-text" class="dialogue-text">...</div>
+                    <div id="next-indicator" class="next-arrow">✦</div>
+                </div>
+            </div>
+        </div>
+
+        <div id="ending-screen" class="screen">
+            <div class="ending-frame">
+                <div id="end-type" class="ending-type">HAPPY ENDING</div>
+                <div id="end-title" class="ending-title">結局標題</div>
+                <p id="end-description" class="ending-text">結局命運描述</p>
+                <button class="btn" onclick="restartGame()">重返序幕</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ------------------ 畫布引擎 (重現 Spoon 華麗閃爍光影粒子) ------------------ */
+        const canvas = document.getElementById('sparkle-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * canvas.height; 
+            }
+            reset() {
+                this.x = Math.random() * canvas.width;
+                this.y = canvas.height + 20;
+                this.radius = Math.random() * 2.5 + 0.5;
+                this.speedY = Math.random() * 0.5 + 0.2;
+                this.speedX = Math.sin(Math.random() * 2) * 0.2;
+                this.alpha = Math.random() * 0.6 + 0.3;
+                this.fade = Math.random() * 0.004 + 0.001;
+                this.color = Math.random() > 0.4 ? '#D4AF37' : '#f5f2eb'; 
+                this.isStar = Math.random() > 0.75;
+            }
+            update() {
+                this.y -= this.speedY;
+                this.x += this.speedX;
+                this.alpha -= this.fade;
+                if (this.alpha <= 0 || this.y < -10) {
+                    this.reset();
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = this.color;
+                ctx.shadowBlur = 12;
+                ctx.shadowColor = this.color;
+                
+                if (this.isStar) {
+                    ctx.beginPath();
+                    for (let i = 0; i < 4; i++) {
+                        ctx.lineTo(this.x + Math.cos((18 + i * 90) * Math.PI / 180) * (this.radius * 2.5), 
+                                   this.y + Math.sin((18 + i * 90) * Math.PI / 180) * (this.radius * 2.5));
+                        ctx.lineTo(this.x + Math.cos((54 + i * 90) * Math.PI / 180) * this.radius, 
+                                   this.y + Math.sin((54 + i * 90) * Math.PI / 180) * this.radius);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else {
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            for (let i = 0; i < 65; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function animateParticles() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+
+        initParticles();
+        animateParticles();
+
+
+        /* ------------------ 遊戲劇本與核心邏輯系統 ------------------ */
+        let affection = { aster: 0, kaelen: 0, reinhart: 0 };
+        let currentStep = 0;
+        let isTyping = false;
+        let typeTimeout;
+        let currentTextString = "";
+
+        const nameMap = { aster: "亞斯特", kaelen: "凱倫", reinhart: "萊因哈特" };
+
+        const storyScript = [
+            {
+                speaker: "旁白",
+                text: "奧貝利亞宮殿的宏偉宴會廳在數千盞鑽石切面的水晶吊燈下，散發著奢華無比的光芒。悠揚的小提琴旋律在空氣中飄蕩，然而此時此刻，全場的目光都緊緊鎖定在妳的身上。",
+                character: "none"
+            },
+            {
+                speaker: "旁白",
+                text: "今晚是傳奇的『星光盛宴』。這是一個命運將被徹底改寫、盟約因一場舞而締結的神秘夜晚。突然間，原本竊竊私語的人群如潮水般向兩側退開……",
+                character: "none"
+            },
+            {
+                speaker: "皇太子 亞斯特",
+                text: "「哼。看看是誰終於決定大駕光臨了。妳真以為，可以讓一位帝國的皇太子無限制地等下去嗎？」",
+                character: "aster"
+            },
+            {
+                speaker: "皇太子 亞斯特",
+                text: "他優雅地交叉雙臂，璀璨的金髮完美地捕捉著水晶燈的光線。那雙如頂級藍寶石般的眼眸凝視著妳，眼神中帶著同樣比重的傲慢與深藏的期待。「怎麼？妳打算就站在那裡發呆，還是要把妳的第一支舞獻給我？」",
+                character: "aster",
+                choices: [
+                    { text: "「這是我的至高榮幸，殿下。」（展現無可挑剔的優雅宮廷禮儀）", points: { aster: 2 }, nextId: 4 },
+                    { text: "「真正的皇室，應該懂得如何耐心地等待。」（對他頑皮地眨眼微笑）", points: { aster: 4 }, nextId: 4 },
+                    { text: "「請原諒我，是窗外美麗的星光奪走了我的注意。」（羞澀地微微低下頭）", points: { aster: 1 }, nextId: 4 }
+                ]
+            },
+            {
+                speaker: "旁白",
+                text: "亞斯特的嘴角勾起一抹俊美絕倫的壞笑，他強勢而輕柔地帶領妳進入了宏大的開場華爾茲。他的手心溫熱，指引堅定，帶著一種不容拒絕的尊貴與佔有欲。",
+                character: "aster"
+            },
+            {
+                speaker: "旁白",
+                text: "在經歷了激烈而令人心跳加速的舞蹈後，妳需要呼吸一絲新鮮空氣。妳悄悄離開了悶熱喧囂的宴會廳，漫步走進了寧靜、散發著神秘微光的午夜溫室。",
+                character: "none"
+            },
+            {
+                speaker: "魔塔之主 凱倫",
+                text: "「今晚不論是統治者還是名流，都吵得令人頭疼。妳為何要離開那裡溫暖舒服的社交圈，來打擾我的清靜？」",
+                character: "kaelen"
+            },
+            {
+                speaker: "魔塔之主 凱倫",
+                text: "一個漂浮著的薰衣草色魔力光球懸在半空，照亮了他深邃孤高的五官，以及如瀑布般流洩的月光銀髮。他轉過那冰冷、不帶一絲情感波動的銀色眼眸，靜靜地等待著妳的回應。",
+                character: "kaelen",
+                choices: [
+                    { text: "「因為您的魔法……看起來就像是星光在人間的化身。」", points: { kaelen: 4 }, nextId: 8 },
+                    { text: "「非常抱歉，我這就離開，不打擾您的研究。」", points: { kaelen: 1 }, nextId: 8 },
+                    { text: "（默默走上前，大膽而輕柔地用指尖觸碰那團溫暖的魔力光暈）", points: { kaelen: 2 }, nextId: 8 }
+                ]
+            },
+            {
+                speaker: "魔塔之主 凱倫",
+                text: "他飛快地移開了視線，但妳敏銳地注意到，他身旁的魔力光球猛然閃爍出極其絢麗害羞的瑰紅色彩。「……空洞的奉承可換不來真理的恩賜。」他低沉地呢喃。",
+                character: "kaelen"
+            },
+            {
+                speaker: "旁白",
+                text: "與凱倫告別後，當妳踩著高跟鞋準備走向皇宮的露天大門時，鞋跟不小心絆到了鬆動的鵝卵石。妳失去平衡，閉上眼準備迎接疼痛的跌倒——",
+                character: "none"
+            },
+            {
+                speaker: "聖騎士長 萊因哈特",
+                text: "「小心！請放心，大小姐……有我在。」",
+                character: "reinhart"
+            },
+            {
+                speaker: "聖騎士長 萊因哈特",
+                text: "一雙有力且穿戴著銀色鐵手套的強壯手臂俐落地攬住了妳的纖腰，將妳穩穩地拉向他那擦得發亮的鋼鐵鎧甲。妳抬頭望進聖騎士長那溫暖的琥珀色眼睛，一抹無法掩飾的紅暈瞬間蔓延了他的雙頰。",
+                character: "reinhart",
+                choices: [
+                    { text: "「謝謝你，萊因哈特。只要在你身邊，我總能感到無比安心。」", points: { reinhart: 4 }, nextId: 12 },
+                    { text: "「你還好嗎？你的臉看起來比你的紅斗篷還要紅呢。」（故意調侃他）", points: { reinhart: 2 }, nextId: 12 },
+                    { text: "「對不起！是我太笨手笨腳了……」（滿臉通紅地想起身拉開距離）", points: { reinhart: 1 }, nextId: 12 }
+                ]
+            },
+            {
+                speaker: "聖騎士長 萊因哈特",
+                text: "「這-這是我的神聖職責，也是我……極大的榮幸能抱住妳——我是說，保護妳！」他結結巴巴地說著，一邊慌亂地清了清喉嚨，一邊卻又極其溫柔、依依不捨地放開了手。",
+                character: "reinhart"
+            },
+            {
+                speaker: "旁白",
+                text: "突然間，皇宮高塔上沉重的青銅鐵鐘敲響，那是午夜十二點的鐘聲。星光盛宴即將迎來最高潮，是時候走到中央陽台，面對妳的最終宿命了。",
+                character: "none"
+            },
+            {
+                speaker: "旁白",
+                text: "在天空中漫天落下的璀璨流星雨下，三條截然不同的命運道路在妳面前豁然展開。當新一天的黎明破曉時，妳會選擇與誰緊緊相依？",
+                character: "none",
+                isFinalChoice: true
+            }
+        ];
+
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function startGame() {
+            affection = { aster: 0, kaelen: 0, reinhart: 0 };
+            currentStep = 0;
+            showScreen('game-screen');
+            updateScene();
+        }
+
+        function showNotification(text) {
+            const notif = document.getElementById('notification');
+            notif.innerHTML = text;
+            notif.classList.add('show');
+            setTimeout(() => notif.classList.remove('show'), 3000);
+        }
+
+        function typeWriter(text, elementId, speed = 35) {
+            isTyping = true;
+            currentTextString = text;
+            let i = 0;
+            const el = document.getElementById(elementId);
+            el.innerHTML = "";
+            document.getElementById('next-indicator').classList.remove('visible');
+
+            clearInterval(typeTimeout);
+            typeTimeout = setInterval(() => {
+                if (i < text.length) {
+                    el.innerHTML += text.charAt(i);
+                    i++;
+                } else {
+                    completeTyping();
+                }
+            }, speed);
+        }
+
+        function completeTyping() {
+            clearInterval(typeTimeout);
+            document.getElementById('dialogue-text').innerHTML = currentTextString;
+            isTyping = false;
+            
+            const currentScene = storyScript[currentStep];
+            if (!currentScene.choices && !currentScene.isFinalChoice) {
+                document.getElementById('next-indicator').classList.add('visible');
+            }
+        }
+
+        function updateScene() {
+            const scene = storyScript[currentStep];
+            
+            // 名字標籤管理
+            const nameTag = document.getElementById('name-tag');
+            nameTag.innerHTML = scene.speaker;
+            if (scene.speaker === "旁白") {
+                nameTag.classList.remove('visible');
+            } else {
+                nameTag.classList.add('visible');
+            }
+
+            // 角色卡片顯示管理
+            document.querySelectorAll('.character-card').forEach(c => c.classList.remove('active'));
+            if (scene.character && scene.character !== "none") {
+                document.getElementById(`card-${scene.character}`).classList.add('active');
+            }
+
+            // 文字打字機效果
+            typeWriter(scene.text, 'dialogue-text');
+
+            // 選擇肢處理
+            const choicesBox = document.getElementById('choices-box');
+            choicesBox.innerHTML = "";
+            choicesBox.classList.remove('active');
+
+            if (scene.choices) {
+                scene.choices.forEach(choice => {
+                    const btn = document.createElement('button');
+                    btn.className = 'choice-btn';
+                    btn.innerHTML = choice.text;
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        handleChoice(choice);
+                    };
+                    choicesBox.appendChild(btn);
+                });
+                choicesBox.classList.add('active');
+            } else if (scene.isFinalChoice) {
+                // 最終宿命結局選擇
+                const finalChoices = [
+                    { text: "牽起亞斯特的手，一同登上象徵至高榮耀的帝國王座。", lead: 'aster' },
+                    { text: "跟隨凱倫的步伐，隱入那寂靜神秘、繁星環繞的魔法塔聖域。", lead: 'kaelen' },
+                    { text: "接受萊因哈特的半跪誓言，託付終生不渝的守護。", lead: 'reinhart' }
+                ];
+                finalChoices.forEach(choice => {
+                    const btn = document.createElement('button');
+                    btn.className = 'choice-btn';
+                    btn.innerHTML = choice.text;
+                    btn.onclick = (e) => {
+                        e.stopPropagation();
+                        triggerEnding(choice.lead);
+                    };
+                    choicesBox.appendChild(btn);
+                });
+                choicesBox.classList.add('active');
+            }
+        }
+
+        function advanceStory() {
+            if (isTyping) {
+                completeTyping();
+                return;
+            }
+
+            const scene = storyScript[currentStep];
+            if (scene.choices || scene.isFinalChoice) return; 
+
+            currentStep++;
+            if (currentStep < storyScript.length) {
+                updateScene();
+            }
+        }
+
+        function handleChoice(choice) {
+            if (choice.points) {
+                let charKey = Object.keys(choice.points)[0];
+                affection[charKey] += choice.points[charKey];
+                
+                let cnName = nameMap[charKey];
+                showNotification(`與 ${cnName} 的好感度 +${choice.points[charKey]} ✨`);
+            }
+
+            currentStep = choice.nextId;
+            updateScene();
+        }
+
+        function triggerEnding(chosenLead) {
+            showScreen('ending-screen');
+            const typeEl = document.getElementById('end-type');
+            const titleEl = document.getElementById('end-title');
+            const descEl = document.getElementById('end-description');
+
+            let score = affection[chosenLead];
+
+            if (score >= 3) {
+                typeEl.innerHTML = "HAPPY ENDING ✦";
+                if (chosenLead === 'aster') {
+                    titleEl.innerHTML = "黃金黎明的專屬女皇";
+                    descEl.innerHTML = "當沉重的純金皇冠同時戴在你們頭上時，亞斯特在無數貴族的真誠歡呼中將妳深深擁入懷中。他平日裡的傲慢在這一刻蕩然無存，取而代之的是滿溢的溫柔與深情：『這繁華世界皆屬於我，而我……完全屬於妳，我的女皇。』";
+                } else if (chosenLead === 'kaelen') {
+                    titleEl.innerHTML = "永恆交織的絕美星軌";
+                    descEl.innerHTML = "徹底遠離了世俗宮廷的權謀政治，凱倫帶著妳回到了不對外人開放的魔塔頂端。在無數漂浮的薰衣草色星宿和古老法陣包圍下，他輕輕將頭靠在妳的膝壠上，銀絲交纏：『群星的預言從未錯過。妳，是我漫長枯燥生命中唯一的歸宿。』";
+                } else if (chosenLead === 'reinhart') {
+                    titleEl.innerHTML = "誓約之劍與白玫瑰";
+                    descEl.innerHTML = "在鋪滿純白玫瑰的聖潔庭院中，萊因哈特卸下了全部防備與重甲，單膝跪在妳身前，雙手奉上他刻著誓言的金黃寶劍。他琥珀色的眼中閃爍著喜悅的淚光：『我的盾為妳而舉，我的靈魂為妳而生。生生世世，我必將用生命守護妳的笑容。』";
+                }
+            } else {
+                // 好感度不足觸發一般結局
+                typeEl.innerHTML = "NORMAL ENDING ✦";
+                titleEl.innerHTML = "華麗盛放的獨立樂章";
+                descEl.innerHTML = "儘管絕美男主角們的愛慕如晚間的絲綢般掠過妳的肩頭，但妳的心依舊忠於自己。妳高傲地轉身走回了盛大的晚宴，在月光與無數傾慕的目光下獨自翩翩起舞——妳不需要依附任何人，妳就是自己精采命運的絕對主宰。";
+            }
+        }
+
+        function restartGame() {
+            showScreen('title-screen');
+        }
+    </script>
+</body>
+</html>
